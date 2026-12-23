@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambient Noise Generator</title>
+  <style>
+    :root {
+      --bg-0: #07090f;
+      --bg-1: #0c111d;
+      --glass: rgba(17, 24, 39, 0.58);
+      --glass-strong: rgba(17, 24, 39, 0.78);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hi: rgba(148, 163, 184, 0.28);
+      --text: #eef2ff;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --accent-3: #34d399;
+      --burst: #f472b6;
+      --danger: #fb7185;
+      --glow-1: #0ea5e9;
+      --glow-2: #8b5cf6;
+      --glow-3: #f472b6;
+      --btn-grad: linear-gradient(135deg, #0ea5e9, #6366f1);
+      --btn-grad-hi: linear-gradient(135deg, #38bdf8, #818cf8);
+      --btn-shadow: rgba(14, 165, 233, 0.3);
+      --surface-dark: rgba(7, 9, 15, 0.65);
+      --burst-card-bg: linear-gradient(160deg, rgba(17, 24, 39, 0.66), rgba(30, 17, 38, 0.52));
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html[data-theme="night-red"] {
+      --bg-0: #060102;
+      --bg-1: #0d0304;
+      --glass: rgba(24, 6, 8, 0.68);
+      --glass-strong: rgba(30, 7, 10, 0.85);
+      --border: rgba(220, 68, 68, 0.18);
+      --border-hi: rgba(239, 88, 88, 0.36);
+      --text: #f6c7c1;
+      --text-muted: #c97f79;
+      --text-dim: #8a4a47;
+      --accent: #e0483e;
+      --accent-2: #c2410c;
+      --accent-3: #d97706;
+      --burst: #ef4444;
+      --danger: #f87171;
+      --glow-1: #991b1b;
+      --glow-2: #7c2d12;
+      --glow-3: #dc2626;
+      --btn-grad: linear-gradient(135deg, #991b1b, #b91c1c);
+      --btn-grad-hi: linear-gradient(135deg, #b91c1c, #dc2626);
+      --btn-shadow: rgba(185, 28, 28, 0.35);
+      --surface-dark: rgba(12, 2, 3, 0.78);
+      --burst-card-bg: linear-gradient(160deg, rgba(32, 6, 8, 0.74), rgba(22, 4, 6, 0.68));
+    }
+
+    html[data-theme="ocean"] {
+      --bg-0: #04090e;
+      --bg-1: #07131d;
+      --glass: rgba(9, 25, 38, 0.62);
+      --glass-strong: rgba(10, 30, 46, 0.82);
+      --border: rgba(45, 212, 191, 0.16);
+      --border-hi: rgba(45, 212, 191, 0.32);
+      --text: #e6fffa;
+      --text-muted: #82b8be;
+      --text-dim: #4c7c85;
+      --accent: #2dd4bf;
+      --accent-2: #38bdf8;
+      --accent-3: #10b981;
+      --burst: #5eead4;
+      --glow-1: #0d9488;
+      --glow-2: #0284c7;
+      --glow-3: #14b8a6;
+      --btn-grad: linear-gradient(135deg, #0d9488, #0284c7);
+      --btn-grad-hi: linear-gradient(135deg, #14b8a6, #0ea5e9);
+      --btn-shadow: rgba(13, 148, 136, 0.32);
+      --surface-dark: rgba(4, 12, 19, 0.72);
+      --burst-card-bg: linear-gradient(160deg, rgba(9, 28, 40, 0.7), rgba(6, 20, 30, 0.6));
+    }
+
+    html[data-theme="forest"] {
+      --bg-0: #050a07;
+      --bg-1: #09130d;
+      --glass: rgba(12, 26, 17, 0.64);
+      --glass-strong: rgba(14, 32, 21, 0.82);
+      --border: rgba(74, 222, 128, 0.14);
+      --border-hi: rgba(74, 222, 128, 0.28);
+      --text: #ecfdf5;
+      --text-muted: #8fb89d;
+      --text-dim: #547d62;
+      --accent: #4ade80;
+      --accent-2: #a3e635;
+      --accent-3: #34d399;
+      --burst: #fbbf24;
+      --glow-1: #16a34a;
+      --glow-2: #3f6212;
+      --glow-3: #ca8a04;
+      --btn-grad: linear-gradient(135deg, #15803d, #0f766e);
+      --btn-grad-hi: linear-gradient(135deg, #16a34a, #0d9488);
+      --btn-shadow: rgba(22, 163, 74, 0.28);
+      --surface-dark: rgba(5, 13, 8, 0.72);
+      --burst-card-bg: linear-gradient(160deg, rgba(16, 30, 18, 0.72), rgba(24, 26, 12, 0.56));
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Ambient glowing backdrop */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(110px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.34;
+    }
+    body::before {
+      width: 560px;
+      height: 560px;
+      top: -180px;
+      left: -120px;
+      background: radial-gradient(circle, var(--glow-1) 0%, transparent 70%);
+    }
+    body::after {
+      width: 620px;
+      height: 620px;
+      bottom: -220px;
+      right: -140px;
+      background: radial-gradient(circle, var(--glow-2) 0%, transparent 70%);
+    }
+
+    .ambient-orb {
+      position: fixed;
+      width: 420px;
+      height: 420px;
+      top: 38%;
+      left: 52%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      filter: blur(120px);
+      background: radial-gradient(circle, var(--glow-3) 0%, transparent 70%);
+      opacity: 0.08;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .ambient-orb.pulse {
+      opacity: 0.28;
+      transform: translate(-50%, -50%) scale(1.12);
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(167, 139, 250, 0.28));
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.18);
+    }
+
+    .brand h1 {
+      font-size: 1.08rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 550;
+      color: var(--text);
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--btn-grad);
+      border-color: rgba(186, 230, 253, 0.35);
+      color: #fff;
+      box-shadow: 0 0 24px var(--btn-shadow);
+      padding: 10px 20px;
+      font-size: 0.9rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-grad-hi);
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.45);
+    }
+
+    .btn-primary.playing {
+      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      box-shadow: 0 0 26px rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+    .btn-ghost:hover {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text);
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.2s ease;
+    }
+    .card:hover {
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .dot.purple { background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+    .dot.green { background: var(--accent-3); box-shadow: 0 0 10px var(--accent-3); }
+    .dot.pink { background: var(--burst); box-shadow: 0 0 10px var(--burst); }
+
+    /* Visualizer Stage */
+    .stage {
+      padding: 16px 18px 18px;
+      gap: 14px;
+    }
+
+    .stage-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .master-vol {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    .master-vol label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      height: 150px;
+      width: 100%;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(7, 9, 15, 0.85), rgba(15, 23, 42, 0.65));
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    canvas#visualizer {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viz-overlay {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(7, 9, 15, 0.65);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+    .status-dot.live {
+      background: var(--accent-3);
+      box-shadow: 0 0 8px var(--accent-3);
+    }
+
+    /* Segmented Tabs / Pills */
+    .seg {
+      display: inline-flex;
+      background: rgba(7, 9, 15, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg button {
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      box-shadow: none;
+    }
+
+    .seg button:hover {
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text);
+      transform: none;
+    }
+
+    .seg button.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .seg.purple button.active {
+      background: rgba(167, 139, 250, 0.2);
+      color: #ede9fe;
+      box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.38);
+    }
+
+    .seg.pink button.active {
+      background: rgba(244, 114, 182, 0.2);
+      color: #fce7f3;
+      box-shadow: inset 0 0 0 1px rgba(244, 114, 182, 0.4);
+    }
+
+    /* Presets bar */
+    .presets-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .preset-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      color: var(--text);
+      border-color: var(--border-hi);
+      background: rgba(30, 41, 59, 0.8);
+    }
+
+    .preset-chip.active {
+      color: #e0f2fe;
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.14);
+    }
+
+    .preset-chip .del-preset {
+      display: inline-grid;
+      place-items: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-left: 2px;
+    }
+    .preset-chip .del-preset:hover {
+      background: rgba(251, 113, 133, 0.25);
+      color: var(--danger);
+    }
+
+    /* Layout Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .app {
+        padding: 12px 12px 36px;
+      }
+    }
+
+    /* Sliders */
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+    }
+    @media (max-width: 520px) {
+      .control-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      gap: 8px;
+    }
+
+    .control-row label {
+      color: var(--text-muted);
+    }
+
+    .val {
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 550;
+      font-size: 0.78rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].purple::-webkit-slider-thumb {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 10px rgba(167, 139, 250, 0.55);
+    }
+    input[type="range"].pink::-webkit-slider-thumb {
+      border-color: var(--burst);
+      box-shadow: 0 0 10px rgba(244, 114, 182, 0.6);
+    }
+    input[type="range"].green::-webkit-slider-thumb {
+      border-color: var(--accent-3);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      font-family: inherit;
+      font-size: 0.82rem;
+      color: var(--text);
+      background: rgba(7, 9, 15, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      outline: none;
+      width: 100%;
+    }
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    /* 10-band Equalizer */
+    .eq-wrap {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 8px;
+      align-items: end;
+      padding: 10px 6px 4px;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 680px) {
+      .eq-wrap {
+        grid-template-columns: repeat(10, minmax(46px, 1fr));
+      }
+    }
+
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eq-val {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-height: 14px;
+    }
+
+    .eq-slider-box {
+      height: 132px;
+      width: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .eq-slider-box::before {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 1px;
+      background: rgba(148, 163, 184, 0.35);
+      top: 50%;
+      pointer-events: none;
+    }
+
+    input[type="range"].eq-slider {
+      width: 124px;
+      transform: rotate(-90deg);
+      transform-origin: center;
+    }
+
+    .eq-freq {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 550;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .switch input {
+      display: none;
+    }
+    .switch-track {
+      width: 38px;
+      height: 21px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      border: 1px solid var(--border);
+      position: relative;
+      transition: all 0.18s ease;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .switch input:checked + .switch-track {
+      background: rgba(244, 114, 182, 0.28);
+      border-color: rgba(244, 114, 182, 0.6);
+    }
+    .switch input:checked + .switch-track::after {
+      transform: translateX(17px);
+      background: #f9a8d4;
+      box-shadow: 0 0 10px rgba(244, 114, 182, 0.7);
+    }
+
+    /* Timed Burst Highlights */
+    .burst-card {
+      border-color: rgba(244, 114, 182, 0.22);
+      background: var(--burst-card-bg);
+    }
+
+    .burst-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      background: rgba(7, 9, 15, 0.55);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .burst-led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #334155;
+      transition: all 0.08s ease;
+    }
+    .burst-led.on {
+      background: var(--burst);
+      box-shadow: 0 0 14px var(--burst), 0 0 28px rgba(244, 114, 182, 0.6);
+      transform: scale(1.25);
+    }
+
+    .study-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      background: rgba(7, 9, 15, 0.48);
+      border: 1px solid rgba(244, 114, 182, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      line-height: 1.5;
+    }
+    .study-note strong {
+      color: #fbcfe8;
+      font-weight: 600;
+    }
+
+    /* Bottom Utility Row */
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .inline-form input[type="number"] {
+      width: 96px;
+    }
+
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.15rem;
+      font-weight: 650;
+      color: #a7f3d0;
+      letter-spacing: 0.03em;
+    }
+
+    .sub-label {
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.74);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      font-weight: 650;
+    }
+    .modal h3 {
+      font-size: 0.86rem;
+      color: var(--text);
+      margin-top: 6px;
+    }
+    .modal p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 60;
+      backdrop-filter: blur(12px);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      padding-top: 6px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb" id="ambientOrb"></div>
+
+  <div class="app">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h2l2-7 4 14 4-10 2 5 2-2h4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Ambient Noise Generator</h1>
+          <p>Web Audio synthesizer · Offline-ready · Binaural &amp; timed bursts</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <select id="themeSelect" aria-label="Color theme" title="Choose color theme" style="width:auto;padding:7px 10px;font-size:0.8rem;border-radius:10px;cursor:pointer;">
+          <option value="dark">Ambient Dark</option>
+          <option value="night-red">Night Red</option>
+          <option value="ocean">Deep Ocean</option>
+          <option value="forest">Forest Dusk</option>
+        </select>
+        <button id="btnShare" title="Copy shareable link with current settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+          Share URL
+        </button>
+        <button id="btnSavePresetModal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          New Preset
+        </button>
+        <button id="btnHelp">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+          Help
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage: Play + Volume + Visualizer -->
+    <section class="card stage">
+      <div class="stage-top">
+        <div class="transport">
+          <button id="btnPlay" class="btn-primary">
+            <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="playLabel">Play</span>
+          </button>
+
+          <div class="seg" id="noiseTypeSeg" role="group" aria-label="Noise Type">
+            <button data-type="white">White</button>
+            <button data-type="pink" class="active">Pink</button>
+            <button data-type="velvet">Velvet</button>
+            <button data-type="brownian">Brownian</button>
+          </div>
+        </div>
+
+        <div class="master-vol">
+          <label for="volumeSlider">Volume</label>
+          <input type="range" id="volumeSlider" min="-60" max="6" step="0.5" value="-6" />
+          <span class="val" id="volumeVal" style="min-width:52px;text-align:right;">-6.0 dB</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="visualizer"></canvas>
+        <div class="status-pill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Idle · Click Play</span>
+        </div>
+        <div class="viz-overlay">
+          <div class="seg" id="vizModeSeg">
+            <button data-viz="spectrum" class="active" style="padding:3px 9px;font-size:0.72rem;">Spectrum</button>
+            <button data-viz="waveform" style="padding:3px 9px;font-size:0.72rem;">Waveform</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sub-label" style="margin-bottom:8px;">Presets</div>
+        <div class="presets-grid" id="presetsContainer"></div>
+      </div>
+    </section>
+
+    <!-- Timed Noise Bursts Card (Study-inspired) -->
+    <section class="card burst-card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="dot pink"></span>
+          Timed Noise Bursts
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div class="burst-indicator">
+            <span class="burst-led" id="burstLed"></span>
+            <span id="burstCountLabel">Bursts: 0</span>
+          </div>
+          <button class="btn-sm" id="btnTestBurst">Test Burst</button>
+          <label class="switch">
+            <input type="checkbox" id="burstEnabled" />
+            <span class="switch-track"></span>
+            <span>Enable</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div class="seg pink" id="burstModeSeg" role="group" aria-label="Burst Playback Mode">
+          <button data-bmode="burst-only" class="active">Burst Only (Silent Gaps)</button>
+          <button data-bmode="layered">Layered Over Continuous Noise</button>
+        </div>
+        <div class="seg pink" id="burstTypeSeg" role="group" aria-label="Burst Noise Color">
+          <button data-btype="pink" class="active">Pink (1/f)</button>
+          <button data-btype="white">White</button>
+          <button data-btype="velvet">Velvet</button>
+          <button data-btype="brownian">Brownian</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="control">
+          <div class="control-row">
+            <label for="burstDuration">Burst Duration</label>
+            <span class="val" id="burstDurationVal">50 ms</span>
+          </div>
+          <input type="range" class="pink" id="burstDuration" min="10" max="2000" step="5" value="50" />
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="burstRamp">Fade In / Out Ramp</label>
+            <span class="val" id="burstRampVal">5 ms</span>
+          </div>
+          <input type="range" class="pink" id="burstRamp" min="1" max="100" step="1" value="5" />
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="burstInterval">Mean Interval</label>
+            <span class="val" id="burstIntervalVal">2.3 s</span>
+          </div>
+          <input type="range" class="pink" id="burstInterval" min="0.2" max="20" step="0.1" value="2.3" />
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="burstJitter">Interval Randomness</label>
+            <span class="val" id="burstJitterVal">20 %</span>
+          </div>
+          <input type="range" class="pink" id="burstJitter" min="0" max="60" step="1" value="20" />
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="burstLevel">Burst Level</label>
+            <span class="val" id="burstLevelVal">0.0 dB</span>
+          </div>
+          <input type="range" class="pink" id="burstLevel" min="-36" max="6" step="0.5" value="0" />
+        </div>
+
+        <div class="control" style="justify-content:center;">
+          <button class="btn-sm" id="btnApplyStudyDefaults" style="width:fit-content;">
+            Reset to Study Parameters (50 ms / 2.3 s)
+          </button>
+        </div>
+      </div>
+
+      <div class="study-note">
+        <strong>Research note:</strong> Inspired by <em>Levitt et al. (2026), Science Translational Medicine</em> (PMID 42715349), which delivered <strong>50 ms bursts of pink (1/f) noise</strong> (using a 2.3 s mean intertrial interval during volume calibration). True closed-loop stimulation in the study required live EEG phase-locking to slow waves; this browser tool provides <strong>open-loop timed bursts</strong> for personal sound design and listening experiments.
+      </div>
+    </section>
+
+    <!-- Filter + Binaural Grid -->
+    <div class="grid-2">
+      <!-- Lowpass Filter + 2 LFOs -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot"></span>
+            Lowpass Filter &amp; Dual LFO
+          </div>
+          <span class="val" style="color:var(--text-muted);" id="filterStateBadge">Bypassed</span>
+        </div>
+
+        <div class="control-grid">
+          <div class="control">
+            <div class="control-row">
+              <label for="filterCutoff">Cutoff</label>
+              <span class="val" id="filterCutoffVal">2000 Hz</span>
+            </div>
+            <input type="range" id="filterCutoff" min="0" max="1" step="0.001" value="0.66" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="filterQ">Resonance (Q)</label>
+              <span class="val" id="filterQVal">2.0</span>
+            </div>
+            <input type="range" id="filterQ" min="0.2" max="18" step="0.1" value="2.0" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="lfoARate">LFO Rate A</label>
+              <span class="val" id="lfoARateVal">0.06 Hz</span>
+            </div>
+            <input type="range" id="lfoARate" min="0.01" max="2.0" step="0.01" value="0.06" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="lfoADepth">LFO Depth A</label>
+              <span class="val" id="lfoADepthVal">40 %</span>
+            </div>
+            <input type="range" id="lfoADepth" min="0" max="100" step="1" value="40" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="lfoBRate">LFO Rate B</label>
+              <span class="val" id="lfoBRateVal">0.14 Hz</span>
+            </div>
+            <input type="range" id="lfoBRate" min="0.01" max="2.0" step="0.01" value="0.14" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="lfoBDepth">LFO Depth B</label>
+              <span class="val" id="lfoBDepthVal">30 %</span>
+            </div>
+            <input type="range" id="lfoBDepth" min="0" max="100" step="1" value="30" />
+          </div>
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="filterMix">Filter Mix (0% disables effect)</label>
+            <span class="val" id="filterMixVal">0 %</span>
+          </div>
+          <input type="range" id="filterMix" min="0" max="100" step="1" value="0" />
+        </div>
+      </section>
+
+      <!-- Brain Wave Generator (Binaural Beats) -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot purple"></span>
+            Brain Wave Generator (Binaural)
+          </div>
+          <span class="val" style="color:var(--text-muted);" id="bwStateBadge">Off</span>
+        </div>
+
+        <div class="control-grid">
+          <div class="control">
+            <div class="control-row">
+              <label for="bwFreq">Beat Frequency</label>
+              <span class="val" id="bwFreqVal">4.0 Hz</span>
+            </div>
+            <input type="range" class="purple" id="bwFreq" min="0.5" max="40" step="0.1" value="4.0" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="bwCarrier">Carrier Frequency</label>
+              <span class="val" id="bwCarrierVal">150 Hz</span>
+            </div>
+            <input type="range" class="purple" id="bwCarrier" min="40" max="500" step="1" value="150" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="bwWave">Waveform</label>
+            </div>
+            <select id="bwWave">
+              <option value="sine">Sine</option>
+              <option value="triangle">Triangle</option>
+              <option value="sawtooth" selected>Sawtooth</option>
+              <option value="square">Square</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="bwRate">Carrier LFO Rate</label>
+              <span class="val" id="bwRateVal">0.05 Hz</span>
+            </div>
+            <input type="range" class="purple" id="bwRate" min="0.01" max="2.0" step="0.01" value="0.05" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label for="bwDepth">Carrier LFO Depth</label>
+              <span class="val" id="bwDepthVal">5 %</span>
+            </div>
+            <input type="range" class="purple" id="bwDepth" min="0" max="50" step="1" value="5" />
+          </div>
+
+          <div class="control" style="justify-content:center;">
+            <span style="font-size:0.74rem;color:var(--text-dim);">Use stereo headphones for left/right binaural beat perception.</span>
+          </div>
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="bwMix">Binaural Mix (0% disables effect)</label>
+            <span class="val" id="bwMixVal">0 %</span>
+          </div>
+          <input type="range" class="purple" id="bwMix" min="0" max="100" step="1" value="0" />
+        </div>
+      </section>
+    </div>
+
+    <!-- 10-band Equalizer -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="dot green"></span>
+          10-Band Equalizer (±20 dB)
+        </div>
+        <button class="btn-sm" id="btnResetEq">Reset Flat</button>
+      </div>
+      <div class="eq-wrap" id="eqContainer"></div>
+    </section>
+
+    <!-- Bottom Row: Sleep Timer + WAV Export -->
+    <div class="grid-2">
+      <!-- Sleep Timer -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot green"></span>
+            Sleep Timer
+          </div>
+          <span class="timer-display" id="timerDisplay">--:--</span>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn-sm" data-timer="5">5 min</button>
+          <button class="btn-sm" data-timer="15">15 min</button>
+          <button class="btn-sm" data-timer="30">30 min</button>
+          <button class="btn-sm" data-timer="45">45 min</button>
+          <button class="btn-sm" data-timer="60">60 min</button>
+        </div>
+
+        <div class="inline-form">
+          <input type="number" id="customTimerMin" min="1" max="480" value="20" aria-label="Custom timer minutes" />
+          <span style="font-size:0.8rem;color:var(--text-muted);">min</span>
+          <button class="btn-sm" id="btnStartCustomTimer">Start Timer</button>
+          <button class="btn-sm btn-ghost" id="btnCancelTimer">Cancel</button>
+        </div>
+        <p style="font-size:0.75rem;color:var(--text-dim);">Gently fades audio down over the final 10 seconds before pausing playback.</p>
+      </section>
+
+      <!-- WAV Export -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot"></span>
+            Export Audio (WAV)
+          </div>
+          <span class="val" id="exportStatus" style="color:var(--text-muted);">44.1 kHz · 16-bit Stereo</span>
+        </div>
+
+        <div class="inline-form">
+          <label for="exportDuration" style="font-size:0.8rem;color:var(--text-muted);">Duration (seconds)</label>
+          <input type="number" id="exportDuration" min="1" max="300" value="30" />
+          <button id="btnExport">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Download WAV
+          </button>
+        </div>
+        <p style="font-size:0.75rem;color:var(--text-dim);">Renders offline using the exact current DSP graph — noise color, filter LFOs, 10-band EQ, binaural beats, and timed noise bursts.</p>
+      </section>
+    </div>
+
+    <footer>
+      Runs 100% locally in your browser with the Web Audio API · Press <kbd style="background:rgba(148,163,184,.16);padding:1px 6px;border-radius:5px;color:#e2e8f0;">Space</kbd> to play/pause
+    </footer>
+  </div>
+
+  <!-- Save Preset Modal -->
+  <div class="modal-backdrop" id="savePresetModal">
+    <div class="modal" style="max-width:400px;">
+      <h2>Save Custom Preset</h2>
+      <p>Saves your current noise type, filter, dual LFOs, 10-band EQ, binaural settings, and timed burst parameters in local browser storage.</p>
+      <input type="text" id="presetNameInput" placeholder="e.g., Rainy Deep Focus" maxlength="32" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btnCancelSavePreset">Cancel</button>
+        <button class="btn-primary" id="btnConfirmSavePreset" style="padding:8px 16px;font-size:0.82rem;">Save Preset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2>How to Use This Noise Generator</h2>
+        <button class="btn-sm btn-ghost" id="btnCloseHelp">✕</button>
+      </div>
+      <h3>Noise Types</h3>
+      <p><strong>White</strong> has equal energy per frequency (bright hiss). <strong>Pink (1/f)</strong> falls off at −3 dB/octave for a balanced, rain-like sound. <strong>Velvet</strong> blends sparse softened impulses for a warm, airy texture. <strong>Brownian (Red)</strong> falls off at −6 dB/octave for deep, rumbling ocean-like warmth.</p>
+      <h3>Lowpass Filter &amp; Dual LFO</h3>
+      <p>Shapes high-frequency energy with resonance (Q). Two independent LFOs slowly sweep the cutoff frequency to mimic wind or ocean waves. Setting Mix to 0% completely bypasses the filter.</p>
+      <h3>10-Band Equalizer</h3>
+      <p>Fine-tune 10 bands from 60 Hz to 16 kHz with ±20 dB of gain per band. Works on both continuous noise and timed bursts.</p>
+      <h3>Brain Wave Generator (Binaural Beats)</h3>
+      <p>Plays two slightly different frequencies into your left and right ears (carrier ± beat/2). Use stereo headphones to hear the perceived beat. Setting Mix to 0% disables the oscillators.</p>
+      <h3>Timed Noise Bursts</h3>
+      <p>Generates short enveloped noise bursts at configurable durations (default 50 ms), ramp fades (5 ms to prevent clicks), and mean intervals (2.3 s ± randomness). Choose <em>Burst Only</em> for silent gaps or <em>Layered</em> to overlay bursts onto continuous noise. Inspired by Levitt et al. (2026), <em>Science Translational Medicine</em> (PMID 42715349); note that browser playback is open-loop and does not lock to EEG waves.</p>
+      <h3>Offline Use &amp; Sharing</h3>
+      <p>This single HTML file has zero external dependencies and runs completely offline. Use <strong>Share URL</strong> to encode all current parameters into the page link.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // ---------- Constants ----------
+      const EQ_FREQS = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+      const EQ_LABELS = ["60", "170", "310", "600", "1k", "3k", "6k", "12k", "14k", "16k"];
+      const STORAGE_KEY = "ambient_noise_gen_presets_v1";
+      const THEME_STORAGE_KEY = "ambient_noise_gen_theme_v1";
+      const THEME_VIZ = {
+        dark: {
+          idle: "rgba(56, 189, 248, 0.35)",
+          s0: "rgba(14, 165, 233, 0.55)", s1: "rgba(56, 189, 248, 0.85)", s2: "rgba(167, 139, 250, 0.95)",
+          b0: "rgba(56, 189, 248, 0.75)", b1: "rgba(167, 139, 250, 0.85)", b2: "rgba(244, 114, 182, 0.95)",
+          w0: "#38bdf8", w1: "#a78bfa", wb: "#f472b6", w2: "#34d399"
+        },
+        "night-red": {
+          idle: "rgba(220, 68, 68, 0.38)",
+          s0: "rgba(127, 29, 29, 0.65)", s1: "rgba(185, 28, 28, 0.88)", s2: "rgba(234, 88, 12, 0.92)",
+          b0: "rgba(127, 29, 29, 0.7)", b1: "rgba(220, 38, 38, 0.88)", b2: "rgba(251, 146, 60, 0.92)",
+          w0: "#b91c1c", w1: "#dc2626", wb: "#ea580c", w2: "#f59e0b"
+        },
+        ocean: {
+          idle: "rgba(45, 212, 191, 0.35)",
+          s0: "rgba(13, 148, 136, 0.55)", s1: "rgba(45, 212, 191, 0.85)", s2: "rgba(56, 189, 248, 0.95)",
+          b0: "rgba(13, 148, 136, 0.72)", b1: "rgba(56, 189, 248, 0.85)", b2: "rgba(94, 234, 212, 0.95)",
+          w0: "#0d9488", w1: "#2dd4bf", wb: "#5eead4", w2: "#38bdf8"
+        },
+        forest: {
+          idle: "rgba(74, 222, 128, 0.32)",
+          s0: "rgba(22, 101, 52, 0.65)", s1: "rgba(74, 222, 128, 0.85)", s2: "rgba(163, 230, 53, 0.92)",
+          b0: "rgba(21, 128, 61, 0.72)", b1: "rgba(163, 230, 53, 0.85)", b2: "rgba(251, 191, 36, 0.95)",
+          w0: "#16a34a", w1: "#4ade80", wb: "#fbbf24", w2: "#a3e635"
+        }
+      };
+      let currentTheme = "dark";
+      function applyTheme(themeName, save = true) {
+        if (!THEME_VIZ[themeName]) themeName = "dark";
+        currentTheme = themeName;
+        if (themeName === "dark") document.documentElement.removeAttribute("data-theme");
+        else document.documentElement.setAttribute("data-theme", themeName);
+        const sel = $("themeSelect");
+        if (sel && sel.value !== themeName) sel.value = themeName;
+        if (save) {
+          try { localStorage.setItem(THEME_STORAGE_KEY, themeName); } catch {}
+        }
+      }
+
+      const DEFAULT_STATE = {
+        noiseType: "pink",
+        volume: -6,
+        filterCutoff: 2000,
+        filterQ: 2.0,
+        lfoARate: 0.06,
+        lfoADepth: 40,
+        lfoBRate: 0.14,
+        lfoBDepth: 30,
+        filterMix: 0,
+        eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        bwFreq: 4.0,
+        bwCarrier: 150,
+        bwWave: "sawtooth",
+        bwRate: 0.05,
+        bwDepth: 5,
+        bwMix: 0,
+        burstEnabled: false,
+        burstMode: "burst-only",
+        burstType: "pink",
+        burstDuration: 50,
+        burstRamp: 5,
+        burstInterval: 2.3,
+        burstJitter: 20,
+        burstLevel: 0
+      };
+
+      const BUILTIN_PRESETS = [
+        {
+          id: "pure-white",
+          name: "Pure White",
+          builtin: true,
+          state: { ...DEFAULT_STATE, noiseType: "white", filterMix: 0, bwMix: 0, burstEnabled: false, eq: [0,0,0,0,0,0,0,0,0,0] }
+        },
+        {
+          id: "pure-pink",
+          name: "Pure Pink",
+          builtin: true,
+          state: { ...DEFAULT_STATE, noiseType: "pink", filterMix: 0, bwMix: 0, burstEnabled: false, eq: [0,0,0,0,0,0,0,0,0,0] }
+        },
+        {
+          id: "pure-brownian",
+          name: "Pure Brownian",
+          builtin: true,
+          state: { ...DEFAULT_STATE, noiseType: "brownian", filterMix: 0, bwMix: 0, burstEnabled: false, eq: [0,0,0,0,0,0,0,0,0,0] }
+        },
+        {
+          id: "solar-wind",
+          name: "Solar Wind",
+          builtin: true,
+          state: {
+            ...DEFAULT_STATE, noiseType: "pink", filterCutoff: 620, filterQ: 4.8,
+            lfoARate: 0.05, lfoADepth: 75, lfoBRate: 0.13, lfoBDepth: 45, filterMix: 92,
+            eq: [8, 5, 2, -2, -4, -2, 3, 6, 4, 0],
+            bwFreq: 2.5, bwCarrier: 110, bwWave: "sine", bwMix: 18, burstEnabled: false
+          }
+        },
+        {
+          id: "under-water",
+          name: "Under Water",
+          builtin: true,
+          state: {
+            ...DEFAULT_STATE, noiseType: "brownian", filterCutoff: 280, filterQ: 1.4,
+            lfoARate: 0.08, lfoADepth: 55, lfoBRate: 0.19, lfoBDepth: 25, filterMix: 100,
+            eq: [10, 6, 0, -6, -12, -16, -20, -20, -20, -20], bwMix: 0, burstEnabled: false
+          }
+        },
+        {
+          id: "focus",
+          name: "Focus",
+          builtin: true,
+          state: {
+            ...DEFAULT_STATE, noiseType: "velvet", filterCutoff: 1800, filterQ: 0.8,
+            lfoARate: 0.04, lfoADepth: 20, lfoBRate: 0.09, lfoBDepth: 15, filterMix: 45,
+            eq: [4, 2, 0, -2, -1, -2, -4, -6, -8, -10],
+            bwFreq: 14.0, bwCarrier: 180, bwWave: "sine", bwRate: 0.04, bwDepth: 3, bwMix: 12,
+            burstEnabled: false
+          }
+        },
+        {
+          id: "brain-massage",
+          name: "Brain Massage",
+          builtin: true,
+          state: {
+            ...DEFAULT_STATE, noiseType: "pink", filterCutoff: 950, filterQ: 3.2,
+            lfoARate: 0.07, lfoADepth: 65, lfoBRate: 0.17, lfoBDepth: 40, filterMix: 80,
+            eq: [6, 4, 2, 0, -3, -4, -2, 0, -4, -8],
+            bwFreq: 4.5, bwCarrier: 136, bwWave: "triangle", bwRate: 0.06, bwDepth: 8, bwMix: 28,
+            burstEnabled: false
+          }
+        },
+        {
+          id: "pink-bursts-50ms",
+          name: "50ms Pink Bursts",
+          builtin: true,
+          state: {
+            ...DEFAULT_STATE, noiseType: "pink", volume: -4, filterMix: 0, bwMix: 0,
+            eq: [0,0,0,0,0,0,0,0,0,0],
+            burstEnabled: true, burstMode: "burst-only", burstType: "pink",
+            burstDuration: 50, burstRamp: 5, burstInterval: 2.3, burstJitter: 20, burstLevel: 0
+          }
+        }
+      ];
+
+      // ---------- Helpers ----------
+      const $ = (id) => document.getElementById(id);
+      const dbToGain = (db) => Math.pow(10, db / 20);
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+      // Log-scale cutoff mapping (40 Hz to 18000 Hz)
+      const MIN_FREQ = 40;
+      const MAX_FREQ = 18000;
+      const normToFreq = (t) => MIN_FREQ * Math.pow(MAX_FREQ / MIN_FREQ, t);
+      const freqToNorm = (f) => Math.log(clamp(f, MIN_FREQ, MAX_FREQ) / MIN_FREQ) / Math.log(MAX_FREQ / MIN_FREQ);
+
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
+      }
+
+      // ---------- App State ----------
+      let state = structuredClone(DEFAULT_STATE);
+      let activePresetId = "pure-pink";
+      let customPresets = loadCustomPresets();
+      let vizMode = "spectrum";
+
+      function loadCustomPresets() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveCustomPresets() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(customPresets));
+        } catch {
+          // Ignore storage errors inside restricted frames
+        }
+      }
+
+      function loadStateFromHash() {
+        try {
+          if (!location.hash || !location.hash.startsWith("#cfg=")) return false;
+          const b64 = location.hash.slice(5);
+          const json = decodeURIComponent(escape(atob(b64)));
+          const parsed = JSON.parse(json);
+          if (parsed && typeof parsed === "object") {
+            state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+            if (!Array.isArray(state.eq) || state.eq.length !== 10) {
+              state.eq = [0,0,0,0,0,0,0,0,0,0];
+            }
+            activePresetId = null;
+            return true;
+          }
+        } catch {
+          return false;
+        }
+        return false;
+      }
+
+      function encodeStateToUrl() {
+        const json = JSON.stringify(state);
+        const b64 = btoa(unescape(encodeURIComponent(json)));
+        const base = location.href.split("#")[0];
+        return `${base}#cfg=${b64}`;
+      }
+
+      // ---------- Noise Buffer Generation ----------
+      function createNoiseBuffer(ctx, type, seconds = 6) {
+        const sr = ctx.sampleRate;
+        const len = Math.floor(sr * seconds);
+        const buffer = ctx.createBuffer(2, len, sr);
+
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buffer.getChannelData(ch);
+
+          if (type === "white") {
+            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.48;
+          } else if (type === "pink") {
+            // Paul Kellet's refined 1/f filter
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < len; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + white * 0.0555179;
+              b1 = 0.99332 * b1 + white * 0.0750759;
+              b2 = 0.96900 * b2 + white * 0.1538520;
+              b3 = 0.86650 * b3 + white * 0.3104856;
+              b4 = 0.55000 * b4 + white * 0.5329522;
+              b5 = -0.7616 * b5 - white * 0.0168980;
+              data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.085;
+              b6 = white * 0.115926;
+            }
+          } else if (type === "brownian") {
+            let lastOut = 0;
+            for (let i = 0; i < len; i++) {
+              const white = Math.random() * 2 - 1;
+              data[i] = (lastOut + 0.02 * white) / 1.02;
+              lastOut = data[i];
+              data[i] *= 2.4;
+            }
+          } else if (type === "velvet") {
+            // Dark velvet noise: sparse impulses smoothed for a soft, airy dark texture
+            const density = 1800; // impulses per second
+            const avgGrid = sr / density;
+            let idx = 0;
+            while (idx < len) {
+              const pos = Math.floor(idx + Math.random() * avgGrid);
+              if (pos < len) {
+                data[pos] = Math.random() < 0.5 ? 1 : -1;
+              }
+              idx += avgGrid;
+            }
+            // Apply warm 1-pole + moving smoothing so impulses sound velvety/dark
+            let y1 = 0, y2 = 0;
+            for (let i = 0; i < len; i++) {
+              y1 = y1 * 0.965 + data[i] * 0.35;
+              y2 = y2 * 0.92 + y1 * 0.45;
+              data[i] = y2 * 1.65;
+            }
+          }
+
+          // Normalize channel peak gently to avoid clipping across types
+          let peak = 0;
+          for (let i = 0; i < len; i++) {
+            const a = Math.abs(data[i]);
+            if (a > peak) peak = a;
+          }
+          if (peak > 0.85) {
+            const scale = 0.8 / peak;
+            for (let i = 0; i < len; i++) data[i] *= scale;
+          }
+        }
+        return buffer;
+      }
+
+      // ---------- Audio Engine ----------
+      let audioCtx = null;
+      let isPlaying = false;
+      let buffers = {};
+      let nodes = null;
+      let burstTimer = null;
+      let burstCount = 0;
+      let rafId = null;
+
+      function ensureContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        // Cache stereo buffers lazily
+        ["white", "pink", "velvet", "brownian"].forEach((t) => {
+          if (!buffers[t]) buffers[t] = createNoiseBuffer(audioCtx, t, 6);
+        });
+      }
+
+      function buildAudioGraph() {
+        const ctx = audioCtx;
+
+        // Continuous noise source
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = buffers[state.noiseType];
+        noiseSrc.loop = true;
+
+        // Gate continuous noise when burst-only mode is active
+        const bedGain = ctx.createGain();
+
+        // Filter Dry/Wet parallel path
+        const dryGain = ctx.createGain();
+        const wetGain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+
+        const lfoA = ctx.createOscillator();
+        const lfoB = ctx.createOscillator();
+        lfoA.type = "sine";
+        lfoB.type = "sine";
+        const lfoAGain = ctx.createGain();
+        const lfoBGain = ctx.createGain();
+        lfoA.connect(lfoAGain);
+        lfoB.connect(lfoBGain);
+        lfoAGain.connect(filter.frequency);
+        lfoBGain.connect(filter.frequency);
+
+        noiseSrc.connect(bedGain);
+        bedGain.connect(dryGain);
+        bedGain.connect(filter);
+        filter.connect(wetGain);
+
+        // 10-band EQ chain
+        const eqInput = ctx.createGain();
+        dryGain.connect(eqInput);
+        wetGain.connect(eqInput);
+
+        const eqFilters = EQ_FREQS.map((freq, idx) => {
+          const f = ctx.createBiquadFilter();
+          if (idx === 0) f.type = "lowshelf";
+          else if (idx === EQ_FREQS.length - 1) f.type = "highshelf";
+          else {
+            f.type = "peaking";
+            f.Q.value = 1.4;
+          }
+          f.frequency.value = freq;
+          f.gain.value = state.eq[idx];
+          return f;
+        });
+
+        let prev = eqInput;
+        eqFilters.forEach((f) => {
+          prev.connect(f);
+          prev = f;
+        });
+
+        // Binaural beat generator
+        const bwOscL = ctx.createOscillator();
+        const bwOscR = ctx.createOscillator();
+        const bwLfo = ctx.createOscillator();
+        const bwLfoGain = ctx.createGain();
+        const bwMerger = ctx.createChannelMerger(2);
+        const bwGain = ctx.createGain();
+
+        bwLfo.type = "sine";
+        bwLfo.connect(bwLfoGain);
+        bwLfoGain.connect(bwOscL.frequency);
+        bwLfoGain.connect(bwOscR.frequency);
+        bwOscL.connect(bwMerger, 0, 0);
+        bwOscR.connect(bwMerger, 0, 1);
+        bwMerger.connect(bwGain);
+
+        // Master bus + Soft Limiter + Sleep Fade + Analyser
+        const masterGain = ctx.createGain();
+        const sleepGain = ctx.createGain();
+
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -2;
+        limiter.knee.value = 10;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.12;
+
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.82;
+
+        // Initialize every GainNode and AudioParam synchronously BEFORE starting sources
+        // (avoids the default 1.0 transient "snare" hit on Play/Resume)
+        const initMix = state.filterMix / 100;
+        const initBedOn = !(state.burstEnabled && state.burstMode === "burst-only");
+        const initHalfBeat = state.bwFreq / 2;
+
+        bedGain.gain.value = initBedOn ? 1 : 0;
+        dryGain.gain.value = 1 - initMix;
+        wetGain.gain.value = initMix;
+        filter.frequency.value = state.filterCutoff;
+        filter.Q.value = state.filterQ;
+        lfoA.frequency.value = state.lfoARate;
+        lfoB.frequency.value = state.lfoBRate;
+        lfoAGain.gain.value = state.filterCutoff * (state.lfoADepth / 100) * 0.85;
+        lfoBGain.gain.value = state.filterCutoff * (state.lfoBDepth / 100) * 0.85;
+
+        bwOscL.type = state.bwWave;
+        bwOscR.type = state.bwWave;
+        bwOscL.frequency.value = Math.max(20, state.bwCarrier - initHalfBeat);
+        bwOscR.frequency.value = Math.max(20, state.bwCarrier + initHalfBeat);
+        bwLfo.frequency.value = state.bwRate;
+        bwLfoGain.gain.value = state.bwCarrier * (state.bwDepth / 100);
+        bwGain.gain.value = (state.bwMix / 100) * 0.28;
+
+        masterGain.gain.value = dbToGain(state.volume);
+        sleepGain.gain.value = 0.0001;
+
+        prev.connect(masterGain);
+        bwGain.connect(masterGain);
+        masterGain.connect(sleepGain);
+        sleepGain.connect(limiter);
+        limiter.connect(analyser);
+        analyser.connect(ctx.destination);
+
+        nodes = {
+          noiseSrc, bedGain, dryGain, wetGain, filter,
+          lfoA, lfoB, lfoAGain, lfoBGain,
+          eqInput, eqFilters,
+          bwOscL, bwOscR, bwLfo, bwLfoGain, bwGain,
+          masterGain, sleepGain, analyser
+        };
+
+        const now = ctx.currentTime;
+        // Start slightly muted and smoothly fade in over 120 ms
+        sleepGain.gain.setValueAtTime(0.0001, now);
+        sleepGain.gain.linearRampToValueAtTime(1.0, now + 0.12);
+
+        noiseSrc.start(now);
+        lfoA.start(now);
+        lfoB.start(now);
+        bwOscL.start(now);
+        bwOscR.start(now);
+        bwLfo.start(now);
+      }
+
+      function applyAudioParams() {
+        if (!nodes || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const tc = 0.04;
+
+        // Master volume
+        nodes.masterGain.gain.setTargetAtTime(dbToGain(state.volume), now, tc);
+
+        // Continuous bed muted when burst-only mode is enabled
+        const bedOn = !(state.burstEnabled && state.burstMode === "burst-only");
+        nodes.bedGain.gain.setTargetAtTime(bedOn ? 1 : 0, now, 0.05);
+
+        // Filter & Dual LFO
+        const mix = state.filterMix / 100;
+        nodes.dryGain.gain.setTargetAtTime(1 - mix, now, tc);
+        nodes.wetGain.gain.setTargetAtTime(mix, now, tc);
+        nodes.filter.frequency.setTargetAtTime(state.filterCutoff, now, tc);
+        nodes.filter.Q.setTargetAtTime(state.filterQ, now, tc);
+
+        nodes.lfoA.frequency.setTargetAtTime(state.lfoARate, now, tc);
+        nodes.lfoAGain.gain.setTargetAtTime(state.filterCutoff * (state.lfoADepth / 100) * 0.85, now, tc);
+        nodes.lfoB.frequency.setTargetAtTime(state.lfoBRate, now, tc);
+        nodes.lfoBGain.gain.setTargetAtTime(state.filterCutoff * (state.lfoBDepth / 100) * 0.85, now, tc);
+
+        // 10-band EQ
+        nodes.eqFilters.forEach((f, idx) => {
+          f.gain.setTargetAtTime(state.eq[idx], now, tc);
+        });
+
+        // Binaural beats
+        const halfBeat = state.bwFreq / 2;
+        nodes.bwOscL.type = state.bwWave;
+        nodes.bwOscR.type = state.bwWave;
+        nodes.bwOscL.frequency.setTargetAtTime(Math.max(20, state.bwCarrier - halfBeat), now, tc);
+        nodes.bwOscR.frequency.setTargetAtTime(Math.max(20, state.bwCarrier + halfBeat), now, tc);
+        nodes.bwLfo.frequency.setTargetAtTime(state.bwRate, now, tc);
+        nodes.bwLfoGain.gain.setTargetAtTime(state.bwCarrier * (state.bwDepth / 100), now, tc);
+        // Scale binaural gently so 100% doesn't overpower noise
+        nodes.bwGain.gain.setTargetAtTime((state.bwMix / 100) * 0.28, now, tc);
+      }
+
+      function swapNoiseBuffer() {
+        if (!isPlaying || !nodes || !audioCtx) return;
+        ensureContext();
+        const now = audioCtx.currentTime;
+        const bedOn = !(state.burstEnabled && state.burstMode === "burst-only");
+        const old = nodes.noiseSrc;
+        const next = audioCtx.createBufferSource();
+        next.buffer = buffers[state.noiseType];
+        next.loop = true;
+        nodes.bedGain.gain.cancelScheduledValues(now);
+        nodes.bedGain.gain.setValueAtTime(nodes.bedGain.gain.value, now);
+        nodes.bedGain.gain.linearRampToValueAtTime(0.0001, now + 0.03);
+        next.connect(nodes.bedGain);
+        next.start(now + 0.03);
+        nodes.noiseSrc = next;
+        setTimeout(() => {
+          try { old.stop(); old.disconnect(); } catch {}
+        }, 45);
+        if (bedOn) {
+          nodes.bedGain.gain.setValueAtTime(0.0001, now + 0.032);
+          nodes.bedGain.gain.linearRampToValueAtTime(1.0, now + 0.085);
+        }
+      }
+
+      // ---------- Timed Noise Burst Engine ----------
+      function triggerOneBurst(destNode, targetCtx = audioCtx, when = null) {
+        const ctx = targetCtx;
+        const buf = targetCtx === audioCtx ? buffers[state.burstType] : createNoiseBuffer(ctx, state.burstType, 2);
+        const startTime = when !== null ? when : ctx.currentTime + 0.008;
+        const durSec = Math.max(0.01, state.burstDuration / 1000);
+        const rampSec = Math.min(durSec / 2, Math.max(0.001, state.burstRamp / 1000));
+        const peakGain = dbToGain(state.burstLevel);
+
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const offset = Math.random() * Math.max(0.1, buf.duration - durSec - 0.1);
+
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(peakGain, startTime + rampSec);
+        env.gain.setValueAtTime(peakGain, Math.max(startTime + rampSec, startTime + durSec - rampSec));
+        env.gain.linearRampToValueAtTime(0.0001, startTime + durSec);
+
+        src.connect(env);
+        env.connect(destNode);
+        src.start(startTime, offset, durSec + 0.02);
+
+        if (targetCtx === audioCtx) {
+          burstCount++;
+          updateBurstVisual(durSec * 1000);
+        }
+      }
+
+      function updateBurstVisual(durMs) {
+        $("burstCountLabel").textContent = `Bursts: ${burstCount}`;
+        const led = $("burstLed");
+        const orb = $("ambientOrb");
+        led.classList.add("on");
+        orb.classList.add("pulse");
+        clearTimeout(updateBurstVisual._t);
+        updateBurstVisual._t = setTimeout(() => {
+          led.classList.remove("on");
+          orb.classList.remove("pulse");
+        }, Math.max(90, Math.min(600, durMs)));
+      }
+
+      function scheduleNextBurst() {
+        clearTimeout(burstTimer);
+        if (!isPlaying || !state.burstEnabled || !nodes) return;
+
+        const baseMs = state.burstInterval * 1000;
+        const jitterFrac = state.burstJitter / 100;
+        const randFactor = 1 + (Math.random() * 2 - 1) * jitterFrac;
+        const delayMs = Math.max(120, baseMs * randFactor);
+
+        burstTimer = setTimeout(() => {
+          if (!isPlaying || !state.burstEnabled || !nodes) return;
+          triggerOneBurst(nodes.eqInput, audioCtx);
+          scheduleNextBurst();
+        }, delayMs);
+      }
+
+      function startBurstEngine() {
+        clearTimeout(burstTimer);
+        if (!isPlaying || !state.burstEnabled || !nodes) return;
+        triggerOneBurst(nodes.eqInput, audioCtx);
+        scheduleNextBurst();
+      }
+
+      function stopBurstEngine() {
+        clearTimeout(burstTimer);
+        burstTimer = null;
+      }
+
+      function startPlayback() {
+        ensureContext();
+        if (isPlaying) return;
+        buildAudioGraph();
+        isPlaying = true;
+        burstCount = 0;
+        $("burstCountLabel").textContent = "Bursts: 0";
+        updateTransportUI();
+        if (state.burstEnabled) startBurstEngine();
+      }
+
+      function stopPlayback() {
+        if (!isPlaying) return;
+        isPlaying = false;
+        stopBurstEngine();
+        const oldNodes = nodes;
+        nodes = null;
+        if (oldNodes && audioCtx) {
+          const now = audioCtx.currentTime;
+          try {
+            oldNodes.sleepGain.gain.cancelScheduledValues(now);
+            oldNodes.sleepGain.gain.setValueAtTime(Math.max(0.0001, oldNodes.sleepGain.gain.value), now);
+            oldNodes.sleepGain.gain.linearRampToValueAtTime(0.0001, now + 0.06);
+          } catch {}
+          setTimeout(() => {
+            try {
+              oldNodes.noiseSrc.stop();
+              oldNodes.lfoA.stop();
+              oldNodes.lfoB.stop();
+              oldNodes.bwOscL.stop();
+              oldNodes.bwOscR.stop();
+              oldNodes.bwLfo.stop();
+              oldNodes.analyser.disconnect();
+            } catch {}
+          }, 80);
+        }
+        cancelSleepTimer();
+        updateTransportUI();
+      }
+
+      function togglePlayback() {
+        if (isPlaying) stopPlayback();
+        else startPlayback();
+      }
+
+      function updateTransportUI() {
+        const btn = $("btnPlay");
+        const icon = $("playIcon");
+        const lbl = $("playLabel");
+        const dot = $("statusDot");
+        const txt = $("statusText");
+
+        if (isPlaying) {
+          btn.classList.add("playing");
+          lbl.textContent = "Stop";
+          icon.innerHTML = `<rect x="6" y="5" width="12" height="14" rx="2"/>`;
+          dot.classList.add("live");
+          if (state.burstEnabled && state.burstMode === "burst-only") {
+            txt.textContent = `Bursts · ${state.burstType} (${state.burstDuration} ms / ${state.burstInterval.toFixed(1)} s)`;
+          } else {
+            txt.textContent = `Playing · ${state.noiseType.charAt(0).toUpperCase() + state.noiseType.slice(1)} noise`;
+          }
+        } else {
+          btn.classList.remove("playing");
+          lbl.textContent = "Play";
+          icon.innerHTML = `<polygon points="6 4 20 12 6 20 6 4"/>`;
+          dot.classList.remove("live");
+          txt.textContent = "Idle · Click Play";
+        }
+      }
+
+      // ---------- Sleep Timer ----------
+      let sleepInterval = null;
+      let sleepEndTime = null;
+      let sleepFading = false;
+
+      function startSleepTimer(minutes) {
+        cancelSleepTimer();
+        const ms = minutes * 60 * 1000;
+        sleepEndTime = Date.now() + ms;
+        sleepFading = false;
+        if (!isPlaying) startPlayback();
+        showToast(`Sleep timer set for ${minutes} min`);
+        tickSleepTimer();
+        sleepInterval = setInterval(tickSleepTimer, 250);
+      }
+
+      function tickSleepTimer() {
+        if (!sleepEndTime) return;
+        const remainingMs = sleepEndTime - Date.now();
+        if (remainingMs <= 0) {
+          stopPlayback();
+          showToast("Sleep timer finished");
+          return;
+        }
+        const totalSec = Math.ceil(remainingMs / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        $("timerDisplay").textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+
+        // Smooth fade-out over last 10 seconds
+        if (remainingMs <= 10000 && !sleepFading && nodes && audioCtx) {
+          sleepFading = true;
+          const now = audioCtx.currentTime;
+          nodes.sleepGain.gain.cancelScheduledValues(now);
+          nodes.sleepGain.gain.setValueAtTime(nodes.sleepGain.gain.value, now);
+          nodes.sleepGain.gain.linearRampToValueAtTime(0.0001, now + remainingMs / 1000);
+        }
+      }
+
+      function cancelSleepTimer() {
+        clearInterval(sleepInterval);
+        sleepInterval = null;
+        sleepEndTime = null;
+        sleepFading = false;
+        $("timerDisplay").textContent = "--:--";
+        if (nodes && audioCtx) {
+          const now = audioCtx.currentTime;
+          nodes.sleepGain.gain.cancelScheduledValues(now);
+          nodes.sleepGain.gain.setTargetAtTime(1, now, 0.05);
+        }
+      }
+
+      // ---------- Offline WAV Export ----------
+      async function exportWav() {
+        const durSec = clamp(parseFloat($("exportDuration").value) || 30, 1, 300);
+        const sr = 44100;
+        const btn = $("btnExport");
+        const status = $("exportStatus");
+        btn.disabled = true;
+        status.textContent = "Rendering offline...";
+
+        try {
+          const offCtx = new OfflineAudioContext(2, Math.floor(sr * durSec), sr);
+
+          // Noise bed
+          const bedBuf = createNoiseBuffer(offCtx, state.noiseType, Math.min(6, durSec));
+          const noiseSrc = offCtx.createBufferSource();
+          noiseSrc.buffer = bedBuf;
+          noiseSrc.loop = true;
+
+          const bedGain = offCtx.createGain();
+          bedGain.gain.value = (state.burstEnabled && state.burstMode === "burst-only") ? 0 : 1;
+
+          // Filter + Dual LFO
+          const dryGain = offCtx.createGain();
+          const wetGain = offCtx.createGain();
+          const mix = state.filterMix / 100;
+          dryGain.gain.value = 1 - mix;
+          wetGain.gain.value = mix;
+
+          const filter = offCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = state.filterCutoff;
+          filter.Q.value = state.filterQ;
+
+          const lfoA = offCtx.createOscillator();
+          const lfoB = offCtx.createOscillator();
+          lfoA.frequency.value = state.lfoARate;
+          lfoB.frequency.value = state.lfoBRate;
+          const lfoAGain = offCtx.createGain();
+          const lfoBGain = offCtx.createGain();
+          lfoAGain.gain.value = state.filterCutoff * (state.lfoADepth / 100) * 0.85;
+          lfoBGain.gain.value = state.filterCutoff * (state.lfoBDepth / 100) * 0.85;
+          lfoA.connect(lfoAGain); lfoAGain.connect(filter.frequency);
+          lfoB.connect(lfoBGain); lfoBGain.connect(filter.frequency);
+
+          noiseSrc.connect(bedGain);
+          bedGain.connect(dryGain);
+          bedGain.connect(filter);
+          filter.connect(wetGain);
+
+          // EQ chain
+          const eqInput = offCtx.createGain();
+          dryGain.connect(eqInput);
+          wetGain.connect(eqInput);
+
+          let prev = eqInput;
+          EQ_FREQS.forEach((freq, idx) => {
+            const f = offCtx.createBiquadFilter();
+            if (idx === 0) f.type = "lowshelf";
+            else if (idx === EQ_FREQS.length - 1) f.type = "highshelf";
+            else { f.type = "peaking"; f.Q.value = 1.4; }
+            f.frequency.value = freq;
+            f.gain.value = state.eq[idx];
+            prev.connect(f);
+            prev = f;
+          });
+
+          // Timed Bursts in offline render
+          if (state.burstEnabled) {
+            const burstBuf = createNoiseBuffer(offCtx, state.burstType, 2);
+            let t = 0.05;
+            const bDur = Math.max(0.01, state.burstDuration / 1000);
+            const bRamp = Math.min(bDur / 2, Math.max(0.001, state.burstRamp / 1000));
+            const bGainVal = dbToGain(state.burstLevel);
+            const jitterFrac = state.burstJitter / 100;
+
+            while (t < durSec) {
+              const bs = offCtx.createBufferSource();
+              bs.buffer = burstBuf;
+              bs.loop = true;
+              const env = offCtx.createGain();
+              env.gain.setValueAtTime(0.0001, t);
+              env.gain.linearRampToValueAtTime(bGainVal, t + bRamp);
+              env.gain.setValueAtTime(bGainVal, Math.max(t + bRamp, t + bDur - bRamp));
+              env.gain.linearRampToValueAtTime(0.0001, t + bDur);
+              bs.connect(env);
+              env.connect(eqInput);
+              const off = Math.random() * Math.max(0.1, burstBuf.duration - bDur - 0.1);
+              bs.start(t, off, bDur + 0.01);
+
+              const step = Math.max(0.12, state.burstInterval * (1 + (Math.random() * 2 - 1) * jitterFrac));
+              t += step;
+            }
+          }
+
+          // Binaural Beats
+          const bwOscL = offCtx.createOscillator();
+          const bwOscR = offCtx.createOscillator();
+          bwOscL.type = state.bwWave;
+          bwOscR.type = state.bwWave;
+          bwOscL.frequency.value = Math.max(20, state.bwCarrier - state.bwFreq / 2);
+          bwOscR.frequency.value = Math.max(20, state.bwCarrier + state.bwFreq / 2);
+          const bwLfo = offCtx.createOscillator();
+          bwLfo.frequency.value = state.bwRate;
+          const bwLfoGain = offCtx.createGain();
+          bwLfoGain.gain.value = state.bwCarrier * (state.bwDepth / 100);
+          bwLfo.connect(bwLfoGain);
+          bwLfoGain.connect(bwOscL.frequency);
+          bwLfoGain.connect(bwOscR.frequency);
+          const merger = offCtx.createChannelMerger(2);
+          bwOscL.connect(merger, 0, 0);
+          bwOscR.connect(merger, 0, 1);
+          const bwGain = offCtx.createGain();
+          bwGain.gain.value = (state.bwMix / 100) * 0.28;
+          merger.connect(bwGain);
+
+          const masterGain = offCtx.createGain();
+          masterGain.gain.value = dbToGain(state.volume);
+          prev.connect(masterGain);
+          bwGain.connect(masterGain);
+          masterGain.connect(offCtx.destination);
+
+          noiseSrc.start(0);
+          lfoA.start(0);
+          lfoB.start(0);
+          bwOscL.start(0);
+          bwOscR.start(0);
+          bwLfo.start(0);
+
+          const rendered = await offCtx.startRendering();
+          const wavBlob = audioBufferToWavBlob(rendered);
+          const url = URL.createObjectURL(wavBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `noise-${state.noiseType}${state.burstEnabled ? "-bursts" : ""}-${durSec}s.wav`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast(`Exported ${durSec}s WAV file`);
+          status.textContent = "44.1 kHz · 16-bit Stereo";
+        } catch (err) {
+          console.error(err);
+          showToast("Export failed — try a shorter duration");
+          status.textContent = "Export error";
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function audioBufferToWavBlob(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const sr = buffer.sampleRate;
+        const len = buffer.length;
+        const byteLen = 44 + len * numCh * 2;
+        const ab = new ArrayBuffer(byteLen);
+        const view = new DataView(ab);
+
+        const writeStr = (off, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, byteLen - 8, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, sr, true);
+        view.setUint32(28, sr * numCh * 2, true);
+        view.setUint16(32, numCh * 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, len * numCh * 2, true);
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
+        let offset = 44;
+        for (let i = 0; i < len; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, channels[c][i]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            offset += 2;
+          }
+        }
+        return new Blob([ab], { type: "audio/wav" });
+      }
+
+      // ---------- Live Visualizer ----------
+      const canvas = $("visualizer");
+      const vctx = canvas.getContext("2d");
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function drawVisualizer() {
+        rafId = requestAnimationFrame(drawVisualizer);
+        const w = canvas.getBoundingClientRect().width;
+        const h = canvas.getBoundingClientRect().height;
+        vctx.clearRect(0, 0, w, h);
+
+        // Subtle grid line
+        vctx.strokeStyle = "rgba(148,163,184,0.08)";
+        vctx.lineWidth = 1;
+        vctx.beginPath();
+        vctx.moveTo(0, h / 2);
+        vctx.lineTo(w, h / 2);
+        vctx.stroke();
+
+        if (!isPlaying || !nodes) {
+          // Calm ambient flat line breathing softly
+          const t = performance.now() * 0.0015;
+          vctx.beginPath();
+          for (let x = 0; x <= w; x += 6) {
+            const y = h / 2 + Math.sin(x * 0.015 + t) * 4 + Math.cos(x * 0.03 - t * 0.7) * 2;
+            if (x === 0) vctx.moveTo(x, y);
+            else vctx.lineTo(x, y);
+          }
+          vctx.strokeStyle = (THEME_VIZ[currentTheme] || THEME_VIZ.dark).idle;
+          vctx.lineWidth = 2;
+          vctx.stroke();
+          return;
+        }
+
+        const analyser = nodes.analyser;
+        if (vizMode === "spectrum") {
+          const bins = analyser.frequencyBinCount;
+          const data = new Uint8Array(bins);
+          analyser.getByteFrequencyData(data);
+
+          const bars = Math.min(96, Math.floor(w / 7));
+          const grad = vctx.createLinearGradient(0, h, 0, 0);
+          const pal = THEME_VIZ[currentTheme] || THEME_VIZ.dark;
+          if (state.burstEnabled) {
+            grad.addColorStop(0, pal.b0);
+            grad.addColorStop(0.55, pal.b1);
+            grad.addColorStop(1, pal.b2);
+          } else {
+            grad.addColorStop(0, pal.s0);
+            grad.addColorStop(0.6, pal.s1);
+            grad.addColorStop(1, pal.s2);
+          }
+
+          vctx.fillStyle = grad;
+          const step = w / bars;
+          for (let i = 0; i < bars; i++) {
+            // Log-like frequency spacing for nicer visual balance
+            const idx = Math.min(bins - 1, Math.floor(Math.pow(i / bars, 1.9) * bins));
+            const v = data[idx] / 255;
+            const barH = Math.max(2, v * (h - 16));
+            const x = i * step + 1;
+            const bw = Math.max(2, step - 2.5);
+            vctx.fillRect(x, h - barH, bw, barH);
+          }
+        } else {
+          const len = analyser.fftSize;
+          const data = new Uint8Array(len);
+          analyser.getByteTimeDomainData(data);
+
+          const grad = vctx.createLinearGradient(0, 0, w, 0);
+          const wpal = THEME_VIZ[currentTheme] || THEME_VIZ.dark;
+          grad.addColorStop(0, wpal.w0);
+          grad.addColorStop(0.5, state.burstEnabled ? wpal.wb : wpal.w1);
+          grad.addColorStop(1, wpal.w2);
+
+          vctx.strokeStyle = grad;
+          vctx.lineWidth = 2.2;
+          vctx.beginPath();
+          const slice = w / len;
+          for (let i = 0; i < len; i++) {
+            const v = (data[i] - 128) / 128;
+            const x = i * slice;
+            const y = h / 2 + v * (h * 0.44);
+            if (i === 0) vctx.moveTo(x, y);
+            else vctx.lineTo(x, y);
+          }
+          vctx.stroke();
+        }
+      }
+
+      // ---------- UI Rendering & Sync ----------
+      function buildEqUI() {
+        const container = $("eqContainer");
+        container.innerHTML = "";
+        EQ_FREQS.forEach((freq, idx) => {
+          const band = document.createElement("div");
+          band.className = "eq-band";
+
+          const valEl = document.createElement("div");
+          valEl.className = "eq-val";
+          valEl.id = `eqVal_${idx}`;
+          valEl.textContent = "0 dB";
+
+          const box = document.createElement("div");
+          box.className = "eq-slider-box";
+
+          const input = document.createElement("input");
+          input.type = "range";
+          input.className = "eq-slider green";
+          input.min = "-20";
+          input.max = "20";
+          input.step = "0.5";
+          input.value = state.eq[idx];
+          input.id = `eqSlider_${idx}`;
+          input.setAttribute("aria-label", `${EQ_LABELS[idx]} Hz equalizer band`);
+          input.addEventListener("input", () => {
+            state.eq[idx] = parseFloat(input.value);
+            valEl.textContent = `${state.eq[idx] > 0 ? "+" : ""}${state.eq[idx].toFixed(state.eq[idx] % 1 ? 1 : 0)} dB`;
+            activePresetId = null;
+            renderPresets();
+            applyAudioParams();
+          });
+
+          const freqEl = document.createElement("div");
+          freqEl.className = "eq-freq";
+          freqEl.textContent = EQ_LABELS[idx];
+
+          box.appendChild(input);
+          band.appendChild(valEl);
+          band.appendChild(box);
+          band.appendChild(freqEl);
+          container.appendChild(band);
+        });
+      }
+
+      function renderPresets() {
+        const container = $("presetsContainer");
+        container.innerHTML = "";
+        const all = [...BUILTIN_PRESETS, ...customPresets];
+        all.forEach((p) => {
+          const chip = document.createElement("div");
+          chip.className = "preset-chip" + (activePresetId === p.id ? " active" : "");
+          chip.textContent = p.name;
+
+          chip.addEventListener("click", (e) => {
+            if (e.target.closest(".del-preset")) return;
+            applyPreset(p);
+          });
+
+          if (!p.builtin) {
+            const del = document.createElement("span");
+            del.className = "del-preset";
+            del.textContent = "×";
+            del.title = "Delete preset";
+            del.addEventListener("click", (e) => {
+              e.stopPropagation();
+              customPresets = customPresets.filter((x) => x.id !== p.id);
+              saveCustomPresets();
+              if (activePresetId === p.id) activePresetId = null;
+              renderPresets();
+              showToast(`Deleted "${p.name}"`);
+            });
+            chip.appendChild(del);
+          }
+
+          container.appendChild(chip);
+        });
+      }
+
+      function applyPreset(p) {
+        const prevType = state.noiseType;
+        const prevBurst = state.burstEnabled;
+        state = {
+          ...structuredClone(DEFAULT_STATE),
+          ...structuredClone(p.state),
+          eq: [...p.state.eq]
+        };
+        activePresetId = p.id;
+        syncUIFromState();
+        renderPresets();
+        if (isPlaying) {
+          if (state.noiseType !== prevType) swapNoiseBuffer();
+          applyAudioParams();
+          if (state.burstEnabled && !prevBurst) startBurstEngine();
+          else if (!state.burstEnabled && prevBurst) stopBurstEngine();
+          else if (state.burstEnabled) {
+            stopBurstEngine();
+            startBurstEngine();
+          }
+          updateTransportUI();
+        }
+        showToast(`Loaded "${p.name}"`);
+      }
+
+      function syncUIFromState() {
+        // Noise type segmented
+        document.querySelectorAll("#noiseTypeSeg button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.type === state.noiseType);
+        });
+
+        // Volume
+        $("volumeSlider").value = state.volume;
+        $("volumeVal").textContent = `${state.volume.toFixed(1)} dB`;
+
+        // Filter + LFOs
+        $("filterCutoff").value = freqToNorm(state.filterCutoff);
+        $("filterCutoffVal").textContent = `${Math.round(state.filterCutoff)} Hz`;
+        $("filterQ").value = state.filterQ;
+        $("filterQVal").textContent = state.filterQ.toFixed(1);
+        $("lfoARate").value = state.lfoARate;
+        $("lfoARateVal").textContent = `${state.lfoARate.toFixed(2)} Hz`;
+        $("lfoADepth").value = state.lfoADepth;
+        $("lfoADepthVal").textContent = `${state.lfoADepth} %`;
+        $("lfoBRate").value = state.lfoBRate;
+        $("lfoBRateVal").textContent = `${state.lfoBRate.toFixed(2)} Hz`;
+        $("lfoBDepth").value = state.lfoBDepth;
+        $("lfoBDepthVal").textContent = `${state.lfoBDepth} %`;
+        $("filterMix").value = state.filterMix;
+        $("filterMixVal").textContent = `${state.filterMix} %`;
+        $("filterStateBadge").textContent = state.filterMix > 0 ? "Active" : "Bypassed";
+
+        // Binaural
+        $("bwFreq").value = state.bwFreq;
+        $("bwFreqVal").textContent = `${state.bwFreq.toFixed(1)} Hz`;
+        $("bwCarrier").value = state.bwCarrier;
+        $("bwCarrierVal").textContent = `${Math.round(state.bwCarrier)} Hz`;
+        $("bwWave").value = state.bwWave;
+        $("bwRate").value = state.bwRate;
+        $("bwRateVal").textContent = `${state.bwRate.toFixed(2)} Hz`;
+        $("bwDepth").value = state.bwDepth;
+        $("bwDepthVal").textContent = `${state.bwDepth} %`;
+        $("bwMix").value = state.bwMix;
+        $("bwMixVal").textContent = `${state.bwMix} %`;
+        $("bwStateBadge").textContent = state.bwMix > 0 ? `${state.bwFreq.toFixed(1)} Hz Active` : "Off";
+
+        // EQ
+        state.eq.forEach((v, i) => {
+          const s = $(`eqSlider_${i}`);
+          const l = $(`eqVal_${i}`);
+          if (s) s.value = v;
+          if (l) l.textContent = `${v > 0 ? "+" : ""}${v.toFixed(v % 1 ? 1 : 0)} dB`;
+        });
+
+        // Timed Bursts
+        $("burstEnabled").checked = state.burstEnabled;
+        document.querySelectorAll("#burstModeSeg button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.bmode === state.burstMode);
+        });
+        document.querySelectorAll("#burstTypeSeg button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.btype === state.burstType);
+        });
+        $("burstDuration").value = state.burstDuration;
+        $("burstDurationVal").textContent = `${state.burstDuration} ms`;
+        $("burstRamp").value = state.burstRamp;
+        $("burstRampVal").textContent = `${state.burstRamp} ms`;
+        $("burstInterval").value = state.burstInterval;
+        $("burstIntervalVal").textContent = `${state.burstInterval.toFixed(1)} s`;
+        $("burstJitter").value = state.burstJitter;
+        $("burstJitterVal").textContent = `${state.burstJitter} %`;
+        $("burstLevel").value = state.burstLevel;
+        $("burstLevelVal").textContent = `${state.burstLevel.toFixed(1)} dB`;
+      }
+
+      // ---------- Event Binding ----------
+      function bindEvents() {
+        $("btnPlay").addEventListener("click", togglePlayback);
+
+        document.addEventListener("keydown", (e) => {
+          if (e.code === "Space" && !["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) {
+            e.preventDefault();
+            togglePlayback();
+          }
+        });
+
+        // Noise Type
+        document.querySelectorAll("#noiseTypeSeg button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.noiseType = btn.dataset.type;
+            activePresetId = null;
+            syncUIFromState();
+            renderPresets();
+            swapNoiseBuffer();
+            updateTransportUI();
+          });
+        });
+
+        // Visualizer Mode
+        document.querySelectorAll("#vizModeSeg button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            vizMode = btn.dataset.viz;
+            document.querySelectorAll("#vizModeSeg button").forEach((b) => b.classList.toggle("active", b === btn));
+          });
+        });
+
+        // Generic range binder
+        const bindRange = (id, key, fmt, onChange) => {
+          $(id).addEventListener("input", () => {
+            const val = parseFloat($(id).value);
+            state[key] = val;
+            $(`${id}Val`).textContent = fmt(val);
+            activePresetId = null;
+            if (onChange) onChange(val);
+            applyAudioParams();
+          });
+        };
+
+        $("volumeSlider").addEventListener("input", () => {
+          const val = parseFloat($("volumeSlider").value);
+          state.volume = val;
+          $("volumeVal").textContent = `${val.toFixed(1)} dB`;
+          activePresetId = null;
+          applyAudioParams();
+        });
+
+        // Cutoff (log scale)
+        $("filterCutoff").addEventListener("input", () => {
+          state.filterCutoff = normToFreq(parseFloat($("filterCutoff").value));
+          $("filterCutoffVal").textContent = `${Math.round(state.filterCutoff)} Hz`;
+          activePresetId = null;
+          applyAudioParams();
+        });
+
+        bindRange("filterQ", "filterQ", (v) => v.toFixed(1));
+        bindRange("lfoARate", "lfoARate", (v) => `${v.toFixed(2)} Hz`);
+        bindRange("lfoADepth", "lfoADepth", (v) => `${v} %`);
+        bindRange("lfoBRate", "lfoBRate", (v) => `${v.toFixed(2)} Hz`);
+        bindRange("lfoBDepth", "lfoBDepth", (v) => `${v} %`);
+        bindRange("filterMix", "filterMix", (v) => `${v} %`, (v) => {
+          $("filterStateBadge").textContent = v > 0 ? "Active" : "Bypassed";
+        });
+
+        bindRange("bwFreq", "bwFreq", (v) => `${v.toFixed(1)} Hz`, () => {
+          $("bwStateBadge").textContent = state.bwMix > 0 ? `${state.bwFreq.toFixed(1)} Hz Active` : "Off";
+        });
+        bindRange("bwCarrier", "bwCarrier", (v) => `${Math.round(v)} Hz`);
+        $("bwWave").addEventListener("change", () => {
+          state.bwWave = $("bwWave").value;
+          activePresetId = null;
+          applyAudioParams();
+        });
+        bindRange("bwRate", "bwRate", (v) => `${v.toFixed(2)} Hz`);
+        bindRange("bwDepth", "bwDepth", (v) => `${v} %`);
+        bindRange("bwMix", "bwMix", (v) => `${v} %`, (v) => {
+          $("bwStateBadge").textContent = v > 0 ? `${state.bwFreq.toFixed(1)} Hz Active` : "Off";
+        });
+
+        // EQ Reset
+        $("btnResetEq").addEventListener("click", () => {
+          state.eq = [0,0,0,0,0,0,0,0,0,0];
+          activePresetId = null;
+          syncUIFromState();
+          renderPresets();
+          applyAudioParams();
+          showToast("EQ flattened");
+        });
+
+        // Timed Noise Bursts controls
+        $("burstEnabled").addEventListener("change", () => {
+          state.burstEnabled = $("burstEnabled").checked;
+          activePresetId = null;
+          renderPresets();
+          applyAudioParams();
+          if (isPlaying) {
+            if (state.burstEnabled) startBurstEngine();
+            else stopBurstEngine();
+            updateTransportUI();
+          }
+        });
+
+        document.querySelectorAll("#burstModeSeg button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.burstMode = btn.dataset.bmode;
+            activePresetId = null;
+            syncUIFromState();
+            renderPresets();
+            applyAudioParams();
+            updateTransportUI();
+          });
+        });
+
+        document.querySelectorAll("#burstTypeSeg button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.burstType = btn.dataset.btype;
+            activePresetId = null;
+            syncUIFromState();
+            renderPresets();
+            updateTransportUI();
+          });
+        });
+
+        bindRange("burstDuration", "burstDuration", (v) => `${v} ms`, () => updateTransportUI());
+        bindRange("burstRamp", "burstRamp", (v) => `${v} ms`);
+        bindRange("burstInterval", "burstInterval", (v) => `${v.toFixed(1)} s`, () => updateTransportUI());
+        bindRange("burstJitter", "burstJitter", (v) => `${v} %`);
+        bindRange("burstLevel", "burstLevel", (v) => `${v.toFixed(1)} dB`);
+
+        $("btnTestBurst").addEventListener("click", () => {
+          ensureContext();
+          const dest = (isPlaying && nodes) ? nodes.eqInput : audioCtx.destination;
+          triggerOneBurst(dest, audioCtx);
+        });
+
+        $("btnApplyStudyDefaults").addEventListener("click", () => {
+          state.burstType = "pink";
+          state.burstDuration = 50;
+          state.burstRamp = 5;
+          state.burstInterval = 2.3;
+          state.burstJitter = 20;
+          state.burstLevel = 0;
+          syncUIFromState();
+          applyAudioParams();
+          updateTransportUI();
+          showToast("Applied 50 ms pink burst defaults (2.3 s interval)");
+        });
+
+        // Sleep Timer buttons
+        document.querySelectorAll("[data-timer]").forEach((btn) => {
+          btn.addEventListener("click", () => startSleepTimer(parseInt(btn.dataset.timer, 10)));
+        });
+        $("btnStartCustomTimer").addEventListener("click", () => {
+          const mins = clamp(parseInt($("customTimerMin").value, 10) || 20, 1, 480);
+          startSleepTimer(mins);
+        });
+        $("btnCancelTimer").addEventListener("click", () => {
+          cancelSleepTimer();
+          showToast("Sleep timer canceled");
+        });
+
+        // Export WAV
+        $("btnExport").addEventListener("click", exportWav);
+
+        // Share URL
+        $("btnShare").addEventListener("click", async () => {
+          const url = encodeStateToUrl();
+          try {
+            history.replaceState(null, "", url);
+          } catch {}
+          let copied = false;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            try { await navigator.clipboard.writeText(url); copied = true; } catch {}
+          }
+          if (!copied) {
+            const ta = document.createElement("textarea");
+            ta.value = url;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { copied = document.execCommand("copy"); } catch {}
+            ta.remove();
+          }
+          showToast(copied ? "Shareable URL copied to clipboard" : "URL updated in address bar");
+        });
+
+        // Save Preset Modal
+        $("btnSavePresetModal").addEventListener("click", () => {
+          $("presetNameInput").value = "";
+          $("savePresetModal").classList.add("open");
+          setTimeout(() => $("presetNameInput").focus(), 40);
+        });
+        $("btnCancelSavePreset").addEventListener("click", () => {
+          $("savePresetModal").classList.remove("open");
+        });
+        $("btnConfirmSavePreset").addEventListener("click", () => {
+          const name = $("presetNameInput").value.trim();
+          if (!name) {
+            showToast("Enter a preset name");
+            return;
+          }
+          const newPreset = {
+            id: "custom-" + Date.now(),
+            name,
+            builtin: false,
+            state: structuredClone(state)
+          };
+          customPresets.push(newPreset);
+          saveCustomPresets();
+          activePresetId = newPreset.id;
+          renderPresets();
+          $("savePresetModal").classList.remove("open");
+          showToast(`Saved preset "${name}"`);
+        });
+        $("presetNameInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") $("btnConfirmSavePreset").click();
+        });
+
+        // Theme Selector
+        $("themeSelect").addEventListener("change", () => {
+          applyTheme($("themeSelect").value);
+          showToast(`Theme: ${$("themeSelect").options[$("themeSelect").selectedIndex].text}`);
+        });
+
+        // Help Modal
+        $("btnHelp").addEventListener("click", () => $("helpModal").classList.add("open"));
+        $("btnCloseHelp").addEventListener("click", () => $("helpModal").classList.remove("open"));
+        ["helpModal", "savePresetModal"].forEach((id) => {
+          $(id).addEventListener("click", (e) => {
+            if (e.target.id === id) $(id).classList.remove("open");
+          });
+        });
+      }
+
+      // ---------- Init ----------
+      let savedTheme = "dark";
+      try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark"; } catch {}
+      applyTheme(savedTheme, false);
+      const loadedFromHash = loadStateFromHash();
+      buildEqUI();
+      bindEvents();
+      syncUIFromState();
+      renderPresets();
+      updateTransportUI();
+      drawVisualizer();
+      if (loadedFromHash) showToast("Loaded settings from shared URL");
+    })();
+  </script>
+</body>
+</html>
